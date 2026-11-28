@@ -10,8 +10,27 @@ export default function Testes() {
     <Link href="/" className="text-blue-700">← CredFácil</Link>
     <h1 className="text-3xl font-semibold">Laboratório de resiliência</h1>
     <p>Simulações acadêmicas sem envio de solicitações nem alteração do banco.</p>
-    <button className={estilo} onClick={() => setFalhar(true)}><strong>1. Falha no formulário (client)</strong><br/>Força erro de renderização e testa a recuperação.</button>
+    <form
+      className="flex flex-col items-start gap-3 rounded-xl border border-zinc-300 bg-white p-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setFalhar(true);
+      }}
+    >
+      <h2 className="font-semibold">1. Falha no formulário (client)</h2>
+      <label className="flex flex-col gap-1">
+        Valor fictício (R$)
+        <input className="rounded border border-zinc-300 px-3 py-2" name="valor" type="number" min="1" required />
+      </label>
+      <button className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white" type="submit">
+        Enviar formulário simulado
+      </button>
+    </form>
     <Link className={estilo} href="/testes/servidor" prefetch={false}><strong>2. Banco indisponível (server)</strong><br/>Simula falha assíncrona na consulta de crédito.</Link>
-    <button className={estilo} onClick={() => { sessionStorage.setItem("credfacil-falha-global","1"); window.location.reload(); }}><strong>3. Falha crítica no layout</strong><br/>Aciona o tratamento global.</button>
+    <form action="/testes" method="get">
+      <button className={`${estilo} w-full`} type="submit" name="falha" value="layout">
+        <strong>3. Falha crítica no layout</strong><br/>Aciona o tratamento global no servidor.
+      </button>
+    </form>
   </main>;
 }

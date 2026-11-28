@@ -12,11 +12,15 @@ API desenvolvida com NestJS e TypeScript seguindo arquitetura limpa.
 ## Executar
 
 ```bash
-npm install
+npm ci
+npm run prisma:generate
+npm run prisma:migrate:deploy
 npm run start:dev
 ```
 
 A API inicia em `http://localhost:3001`. Os registros são persistidos no PostgreSQL configurado em `.env`. Consulte o README da raiz para a configuração e migração do Prisma.
+
+Execute `npm test` para os testes unitários e `npm run test:e2e` para o fluxo HTTP com armazenamento temporário, que dispensa a configuração do PostgreSQL.
 
 ## Regras
 

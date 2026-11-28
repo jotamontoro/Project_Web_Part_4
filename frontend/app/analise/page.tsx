@@ -10,21 +10,29 @@ import { useIdentidade } from "@/lib/useIdentidade";
 export default function AnaliseCreditoPage() {
   const { id: analistaId, atualizar: atualizarAnalistaId } = useIdentidade("meu-analista-id");
   const [fila, setFila] = useState<SolicitacaoEmprestimo[]>([]);
-  const [carregando, setCarregando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [atualizacao, setAtualizacao] = useState(0);
   const [erro, setErro] = useState("");
   const [solicitacaoAberta, setSolicitacaoAberta] = useState<string | null>(null);
 
-  async function buscar() {
+  function buscar() {
     setCarregando(true); setErro("");
-    try { setFila(await buscarFila()); }
-    catch (e) { setErro(e instanceof ApiError ? e.message : "Não foi possível carregar a fila."); }
-    finally { setCarregando(false); }
+    setAtualizacao((anterior) => anterior + 1);
   }
-  useEffect(() => { buscar(); }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    buscarFila(controller.signal)
+      .then((resultado) => { if (!controller.signal.aborted) setFila(resultado); })
+      .catch((e) => {
+        if (!controller.signal.aborted) setErro(e instanceof ApiError ? e.message : "Não foi possível carregar a fila.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setCarregando(false); });
+    return () => controller.abort();
+  }, [atualizacao]);
 
   async function enviarAvaliacao(id: string, dados: { aprovada: boolean; valorAprovado?: number; parecer: string }) {
     if (!analistaId.trim()) { setErro("Informe o seu identificador de analista."); return; }
-    await avaliarSolicitacao(id, analistaId, dados); setSolicitacaoAberta(null); await buscar();
+    await avaliarSolicitacao(id, analistaId, dados); setSolicitacaoAberta(null); buscar();
   }
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">

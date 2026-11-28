@@ -5,7 +5,7 @@
 - `backend/src/domain`: entidade `SolicitacaoEmprestimo`, enums, erros e contrato `SolicitacaoRepository`.
 - `backend/src/application/use-cases`: operações de criação, consulta, edição, exclusão, fila e análise.
 - `backend/src/infra/http`: controllers NestJS, DTOs, guard de papéis e tratamento HTTP.
-- `backend/src/infra/database`: implementação JSON de `SolicitacaoRepository`.
+- `backend/src/infra/database`: o módulo de banco injeta `PrismaSolicitacaoRepository`, que implementa `SolicitacaoRepository` com PostgreSQL. Os arquivos do repositório JSON registram a implementação anterior.
 - `frontend`: interface Next.js para solicitar, acompanhar e analisar pedidos.
 
 ## Máquina de estados atual
@@ -32,7 +32,9 @@ Não existem transições de saída de APROVADA/REPROVADA. A entidade rejeita se
 
 ## Concorrência e auditoria — limitações
 
-`JsonDatabaseService` serializa alterações dentro do processo Node e `salvarComAuditoria` compara o estado anterior antes de persistir a decisão e o histórico juntos. Entretanto, o arquivo JSON **não oferece transação ACID**, proteção contra múltiplas instâncias, durabilidade garantida contra interrupção durante escrita nem restrições relacionais. A migração para PostgreSQL, com transações e constraints, permanece pendente.
+`salvarComAuditoria` abre uma transação Prisma, condiciona a atualização ao estado anterior e grava a auditoria após atualizar exatamente uma solicitação. A falha em qualquer etapa reverte a operação. A migration estabelece o vínculo entre a auditoria e a solicitação no PostgreSQL.
+
+A regra de uma pendência por solicitante é verificada no caso de uso, sem índice único parcial. Edição e avaliação também podem concorrer porque a edição usa uma gravação que ocorre depois da consulta de estado. Essas limitações dizem respeito a operações simultâneas nos fluxos legados.
 
 ## Autorização — limitação
 
@@ -41,9 +43,9 @@ O guard utiliza o cabeçalho `x-role` e a identificação `x-user-id`. Isso **n�
 ## SOLID (interpretação da estrutura atual)
 
 - **SRP:** domínio contém regras, casos de uso orquestram operações, controllers lidam com HTTP, repositório cuida da persistência.
-- **OCP / inversão de dependência:** o contrato `SolicitacaoRepository` permite adicionar implementação PostgreSQL sem reescrever o domínio, mas isso ainda precisa ser comprovado com a integração.
-- **LSP:** a implementação PostgreSQL deverá respeitar o mesmo comportamento observável do contrato, incluindo erros, auditoria e consistência; ainda não verificado.
+- **OCP / inversão de dependência:** o módulo de infraestrutura escolhe o adaptador Prisma e os casos de uso dependem do contrato `SolicitacaoRepository`.
+- **LSP:** os testes unitários usam o contrato do repositório e a revisão exercita o adaptador Prisma através da API com um PostgreSQL descartável.
 
 ## Verificação
 
-Na etapa anterior, o usuário executou 16 testes Vitest com sucesso e os builds NestJS/Next.js concluíram. Isso não substitui testes de integração HTTP, segurança ou transações PostgreSQL.
+O backend inclui 16 testes unitários executáveis com `npm test`. O comando `npm run test:e2e` exercita a API HTTP com o repositório JSON em um diretório temporário. Consulte o índice de evidências para as verificações com PostgreSQL feitas durante a revisão da Parte 4.

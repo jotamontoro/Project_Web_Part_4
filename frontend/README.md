@@ -5,7 +5,7 @@ Interface desenvolvida com Next.js, React e Tailwind CSS.
 ## Executar
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

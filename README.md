@@ -28,10 +28,10 @@ Na raiz do projeto, em outro terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 ```
 
-Use `npm install` na primeira execução, para instalar o SDK e atualizar o lockfile. Crie `.env.local` a partir de `.env.local.example` (PowerShell: `Copy-Item .env.local.example .env.local`; Linux: `cp .env.local.example .env.local`). Preencha ambas as variáveis DSN com a DSN real gerada pelo painel.
+O comando `npm ci` instala as versões do lockfile versionado. Crie `.env.local` a partir de `.env.local.example` (PowerShell: `Copy-Item .env.local.example .env.local`; Linux: `cp .env.local.example .env.local`). Preencha ambas as variáveis DSN com a DSN gerada pelo painel. Ative a variável de simulações durante a demonstração.
 
 ```dotenv
 NEXT_PUBLIC_SENTRY_DSN=http://CHAVE_PUBLICA@localhost:8000/ID
@@ -68,11 +68,13 @@ No PowerShell, se necessário, utilize `$env:PORT="3001"` antes de iniciar a API
 ## 4. Testes e evidências
 
 Acesse `/testes` e execute cada disparador separadamente:
-- **Client:** o botão altera estado React e a renderização seguinte lança `Error`. A boundary do segmento captura e exibe a mensagem temática. Clique em Tentar novamente para executar `reset()`.
+- **Client:** preencha um valor fictício e envie o formulário simulado. O envio altera o estado React e a renderização seguinte lança `Error`. A boundary do segmento captura a exceção e exibe a mensagem temática. Clique em **Tentar novamente** para executar `reset()`.
 - **Server:** a rota `/testes/servidor` simula uma consulta assíncrona indisponível. `onRequestError` registra a exceção original no servidor (inclusive quando o erro chega sanitizado ao navegador em produção). O botão solicita nova renderização com a simulação de recuperação.
-- **Global:** o botão recarrega a página e ativa uma falha única em componente montado diretamente no root layout, fora das boundaries de segmentos. Em produção, verifique a tela de `global-error.tsx` e o evento. A flag é consumida antes de lançar a exceção.
+- **Global:** o botão solicita `/testes?falha=layout`. Com as simulações ativadas, `proxy.ts` sinaliza essa requisição e o próprio `RootLayout` lança a exceção no servidor. Em produção, confira a tela de `global-error.tsx` e clique em **Tentar novamente** para voltar ao laboratório. Procure o erro original no evento com `runtime=server` e a captura do fallback no evento com `runtime=browser` e `camada=global`. O Next.js sanitiza a mensagem enviada ao navegador em produção.
 
-No GlitchTip, abra Issues, selecione o projeto e ambiente (`development` ou `production`), abra o evento e confira stack trace, mensagem, tags `projeto`, `runtime`, `camada` e `feature` (quando aplicáveis). O stack original do servidor pode aparecer em evento distinto do erro sanitizado da boundary. Os mapas de código de produção não são enviados ao GlitchTip automaticamente; para evidência de linhas legíveis, utilize também desenvolvimento ou configure upload de sourcemaps compatível com a instância.
+No GlitchTip, abra Issues, selecione o projeto e o ambiente (`development` ou `production`) e confira o stack trace, a mensagem e as tags `projeto`, `runtime`, `camada` e `feature` quando aplicáveis. O stack original do servidor pode aparecer em um evento distinto do erro sanitizado da boundary.
+
+O build padrão mantém os source maps do navegador fora dos arquivos públicos. Para testar o upload em uma instância compatível, preencha `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT` e `SENTRY_AUTH_TOKEN` no ambiente do build. Mantenha o token fora do Git. Refaça o build e confira se um novo evento mostra o arquivo e a linha originais no painel.
 
 Os screenshots reais estão em `docs/evidencias/` e no [relatório PDF](docs/Relatorio_Evidencias_Parte4.pdf). Para uso normal, desative `NEXT_PUBLIC_ENABLE_FAILURE_TESTS` e reinicie/recompile o frontend.
 
@@ -90,14 +92,10 @@ O SDK não envia dados pessoais por padrão e remove usuário, request e breadcr
 
 Referências: https://glitchtip.com/documentation/install/ e https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
 
-## 6. Resultado da validação local (27/11/2026)
+## 6. Evidências e verificações
 
-- Ubuntu 26.04.1 LTS / WSL 2; Docker 29.8.0; Compose 5.5.1; GlitchTip 6.2.6.
-- Next.js 16.4.6 observado na instalação local, Node.js v24.18.1. Build e inicialização de produção concluídos.
-- Falha client-side e recuperação visual, falha assíncrona server-side e fallback global demonstrados.
-- Eventos CREDFACIL-FRONTEND-1 (client), -3 (server) e -6 (global em produção) documentados.
-- Limitações: stack trace de navegador minificado em produção; avisos de importação depreciada e hook de navegação do SDK; npm reportou 15 vulnerabilidades sem auditoria detalhada. Não houve revalidação do backend institucional.
+O índice das evidências identifica a execução original no GlitchTip e as verificações da versão revisada. Os eventos CREDFACIL-FRONTEND-1, -3 e -6 correspondem à execução original. Confira os avisos de dependências do lockfile atual com `npm audit` em cada projeto e use `npm audit --omit=dev` para revisar a árvore de produção.
 
 ### Publicação
 
-Preserve o `frontend/package-lock.json` atualizado pelo npm install local; o ZIP de referência contém o lockfile anterior à instalação. Não publique `.env`, `.env.local`, `node_modules` nem `.next`. Confira `git status --short` antes de adicionar os arquivos e faça um único commit.
+Mantenha os arquivos `.env` e `.env.local` na máquina de demonstração. Use somente dados fictícios, pois os cabeçalhos de identificação e papel do backend servem à demonstração acadêmica.
