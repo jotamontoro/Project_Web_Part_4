@@ -1,0 +1,12 @@
+import TesteGlobal from "@/components/TesteGlobal";
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "CredFácil | Empréstimos",
+  description: "Sistema acadêmico de solicitação e análise de crédito.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return <html lang="pt-BR" className="h-full antialiased"><body className="min-h-full flex flex-col"><TesteGlobal />{children}</body></html>;
+}
